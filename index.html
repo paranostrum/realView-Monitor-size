@@ -1,0 +1,74 @@
+Monitor Size Comparison
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>3-Monitor Comparison</title>
+<style>
+:root{--bg:#0f172a;--cd:#1e293b;--bd:#334155;--tx:#f8fafc;--mt:#94a3b8}
+body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--tx);padding:16px}
+.w{max-width:1200px;margin:0 auto}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px}
+.g2{display:grid;grid-template-columns:1.25fr 1fr;gap:12px;margin-bottom:12px}
+@media(max-width:900px){.g3,.g2{grid-template-columns:1fr}}
+.c{background:var(--cd);border:1px solid var(--bd);border-radius:10px;padding:12px}
+.r{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;font-size:.88rem}
+.inp{display:grid;grid-template-columns:.8fr .9fr 1fr 1.4fr;gap:6px;margin-bottom:10px}
+label{font-size:.72rem;color:var(--mt);display:block;margin-bottom:3px}
+input[type=number],select{width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:5px;padding:5px 6px;font-size:.8rem;box-sizing:border-box}
+select.pr{width:auto;max-width:165px;font-size:.75rem;padding:3px 5px;color:var(--mt)}
+input[type=range]{flex:1;cursor:pointer}
+canvas{width:100%;height:350px;background:#0b1120;border-radius:8px;display:block}
+table{width:100%;border-collapse:collapse;font-size:.88rem}td,th{padding:9px 12px;border-bottom:1px solid var(--bd);text-align:left}
+th{background:rgba(15,23,42,.4)}tr:last-child td{border-bottom:none}
+.bg{display:inline-block;padding:2px 6px;border-radius:4px;font-size:.75rem;font-weight:600}
+</style></head><body><div class="w">
+<div class="g3" id="cards"></div>
+<div class="g2">
+<div class="c"><div class="r" style="margin-bottom:6px"><span style="font-size:.85rem;color:var(--mt)">Front View (Apparent Size &amp; FOV)</span></div><canvas id="cf"></canvas></div>
+<div class="c"><div class="r" style="margin-bottom:6px"><span style="font-size:.85rem;color:var(--mt)">Top View (Curvature, FOV Cone &amp; Distance)</span></div><canvas id="ct"></canvas></div>
+</div>
+<div class="c" style="padding:0;overflow-x:auto"><table><thead><tr><th>Metric</th><th style="color:#38bdf8">Monitor 1 (Blue)</th><th style="color:#f97316">Monitor 2 (Orange)</th><th style="color:#22c55e">Monitor 3 (Green)</th></tr></thead><tbody id="tb"></tbody></table></div>
+</div><script>
+const CM=2.54,COLS=["#38bdf8","#f97316","#22c55e"],RGB=["56,189,248","249,115,22","34,197,94"];
+const PRE=[["Custom..."],["45\" 5K2K 800R (21:9)",45,"21:9",800,"5120x2160"],["39\" 5K2K 1500R (21:9)",39,"21:9",1500,"5120x2160"],["49\" DQHD 1000R (32:9)",49,"32:9",1000,"5120x1440"],["57\" DUHD 1000R (32:9)",57,"32:9",1000,"7680x2160"],["38\" WQHD+ 2300R (21:9)",37.5,"21:9",2300,"3840x1600"],["34\" UWQHD 1800R (21:9)",34,"21:9",1800,"3440x1440"],["32\" 4K Flat (16:9)",32,"16:9",0,"3840x2160"],["27\" QHD Flat (16:9)",27,"16:9",0,"2560x1440"]];
+const DEF=[[1,45,"21:9",800,"5120x2160",71,1],[1,32,"16:9",0,"3840x2160",64,7],[0,34,"21:9",1800,"3440x1440",80,6]];
+const RES=["1920x1080","2560x1080","2560x1440","3440x1440","3840x1600","3840x2160","5120x1440","5120x2160","7680x2160"];
+const ARS=["16:9","21:9","32:9","16:10"];
+const $=id=>document.getElementById(id),cards=$("cards");
+DEF.forEach((m,i)=>{
+const ro=RES.map(r=>`<option value="${r}" ${m[4]===r?"selected":""}>${r.replace("x"," × ")}</option>`).join("");
+const ao=ARS.map(a=>`<option value="${a}" ${m[2]===a?"selected":""}>${a}</option>`).join("");
+const po=PRE.map((p,x)=>`<option value="${x}" ${m[6]===x?"selected":""}>${p[0]}</option>`).join("");
+cards.innerHTML+=`<div class="c" style="border-top:3px solid ${COLS[i]}"><div class="r"><label style="color:${COLS[i]};font-weight:700;font-size:.92rem;margin:0;cursor:pointer;display:flex;align-items:center;gap:5px"><input type="checkbox" id="on${i}" ${m[0]?"checked":""}> Monitor ${i+1}</label><select class="pr" id="pr${i}">${po}</select><span id="dv${i}" style="color:${COLS[i]};font-weight:700;min-width:46px;text-align:right">${m[5]} cm</span></div><div class="inp"><div><label>Size (in)</label><input type="number" id="sz${i}" value="${m[1]}" min="15" max="85" step="0.5"></div><div><label>Aspect</label><select id="ar${i}">${ao}</select></div><div><label>R (0=Flat)</label><input type="number" id="cv${i}" value="${m[3]}" min="0" max="5000" step="100"></div><div><label>Resolution</label><select id="rs${i}">${ro}</select></div></div><div class="r" style="margin:0"><span style="font-size:.75rem;color:var(--mt)">40</span><input type="range" id="sl${i}" min="40" max="120" value="${m[5]}" style="accent-color:${COLS[i]}"><span style="font-size:.75rem;color:var(--mt)">120</span></div></div>`;
+});
+[0,1,2].forEach(i=>{$("pr"+i).onchange=e=>{const p=PRE[+e.target.value];if(!p||!p[1])return;["sz","ar","cv","rs"].forEach((k,x)=>$(k+i).value=p[x+1]);const rs=p[4].split("x"),ppi=Math.hypot(rs[0],rs[1])/p[1];$("sl"+i).value=Math.min(120,Math.max(40,Math.ceil(CM/(2*ppi*Math.tan(Math.PI/21600)))));$("on"+i).checked=1;run();};});
+function prep(id){const c=$(id),r=c.getBoundingClientRect(),dpr=devicePixelRatio||1;c.width=r.width*dpr;c.height=r.height*dpr;const x=c.getContext("2d");x.scale(dpr,dpr);return{x,w:r.width,h:r.height};}
+function getM(i){
+const on=$("on"+i).checked,sz=Math.max(10,+$("sz"+i).value||32),ap=$("ar"+i).value.split(":"),ar=ap[0]/ap[1],cv=Math.max(0,+$("cv"+i).value||0),d=+$("sl"+i).value,rsStr=$("rs"+i).value,rs=rsStr.split("x"),ppi=Math.hypot(rs[0],rs[1])/sz;
+$("dv"+i).textContent=d+" cm";
+const h=sz*CM/Math.hypot(1,ar),arc=h*ar,R=cv>0?cv/10:0,tm=R>0?Math.min(Math.PI*.95,arc/(2*R)):0,yc=R>0?d-R:0,xe=R>0?R*Math.sin(tm):arc/2,ye=R>0?yc+R*Math.cos(tm):d,depth=R>0?ye-d:0,de=Math.hypot(xe,ye),fh=2*Math.atan2(xe,ye)*180/Math.PI,fv=2*Math.atan2(h/2,d)*180/Math.PI,ppd=1/(2*Math.atan(CM/(2*d*ppi))*180/Math.PI);
+return{on,cv,R,tm,yc,arc,h,d,xe,depth,de,fh,fv,ppd,ppi,resTxt:rsStr.replace("x"," × ")};
+}
+function run(){
+const ms=[0,1,2].map(getM),f=prep("cf"),pd=(f.w-40)/140,cx=f.w/2,cy=f.h/2;
+const t=prep("ct"),sc=(t.h-30)/130,tx=t.w/2,oy=t.h-15;
+t.x.strokeStyle="#1e293b";t.x.fillStyle="#64748b";t.x.font="11px sans-serif";
+for(let r=20;r<=120;r+=20){t.x.beginPath();t.x.arc(tx,oy,r*sc,Math.PI,2*Math.PI);t.x.stroke();t.x.fillText(r+" cm",tx+4,oy-r*sc-2);}
+ms.forEach((m,i)=>{
+if(!m.on)return;
+const rw=m.fh*pd,rx=cx-rw/2,tp=[],bp=[];
+for(let k=0;k<=60;k++){const u=-1+2*k/60,x=m.R>0?m.R*Math.sin(u*m.tm):u*m.xe,y=Math.max(1,m.R>0?m.yc+m.R*Math.cos(u*m.tm):m.d),yv=m.d+(y-m.d)*.5,ax=Math.atan2(x,y)*180/Math.PI,ay=Math.atan2(m.h/2,yv)*180/Math.PI;tp.push([cx+ax*pd,cy-ay*pd]);bp.push([cx+ax*pd,cy+ay*pd]);}
+f.x.beginPath();tp.forEach((p,x)=>x?f.x.lineTo(p[0],p[1]):f.x.moveTo(p[0],p[1]));for(let k=bp.length-1;k>=0;k--)f.x.lineTo(bp[k][0],bp[k][1]);f.x.closePath();
+if(m.cv>0){const k=Math.min(1,Math.max(.15,800/m.cv)),sp=.05+.33*k,g=f.x.createLinearGradient(rx,cy,rx+rw,cy);g.addColorStop(0,`rgba(${RGB[i]},${(.18+.26*k).toFixed(2)})`);g.addColorStop(sp,`rgba(${RGB[i]},${(.13-.06*k).toFixed(2)})`);g.addColorStop(.5,`rgba(${RGB[i]},${(.13-.07*k).toFixed(2)})`);g.addColorStop(1-sp,`rgba(${RGB[i]},${(.13-.06*k).toFixed(2)})`);g.addColorStop(1,`rgba(${RGB[i]},${(.18+.26*k).toFixed(2)})`);f.x.fillStyle=g;}else f.x.fillStyle=`rgba(${RGB[i]},.15)`;
+f.x.fill();f.x.strokeStyle=COLS[i];f.x.lineWidth=2.5;f.x.stroke();
+t.x.beginPath();t.x.moveTo(tx,oy);for(let k=0;k<=50;k++){const u=-1+2*k/50,x=m.R>0?m.R*Math.sin(u*m.tm):u*m.xe,y=m.R>0?m.yc+m.R*Math.cos(u*m.tm):m.d;t.x.lineTo(tx+x*sc,oy-y*sc);}t.x.closePath();t.x.fillStyle=`rgba(${RGB[i]},.09)`;t.x.fill();t.x.strokeStyle=`rgba(${RGB[i]},.4)`;t.x.lineWidth=1;t.x.setLineDash([4,4]);t.x.stroke();t.x.setLineDash([]);
+t.x.beginPath();for(let k=0;k<=50;k++){const u=-1+2*k/50,x=m.R>0?m.R*Math.sin(u*m.tm):u*m.xe,y=m.R>0?m.yc+m.R*Math.cos(u*m.tm):m.d;k?t.x.lineTo(tx+x*sc,oy-y*sc):t.x.moveTo(tx+x*sc,oy-y*sc);}t.x.strokeStyle=COLS[i];t.x.lineWidth=4;t.x.stroke();
+});
+t.x.fillStyle="#fff";t.x.beginPath();t.x.arc(tx,oy,4,0,2*Math.PI);t.x.fill();
+const bg=p=>p>=60?"background:rgba(34,197,94,.18);color:#4ade80":p>=50?"background:rgba(251,191,36,.18);color:#fbbf24":"background:rgba(239,68,68,.18);color:#f87171",tb=$("tb");tb.innerHTML="";
+const add=(l,fn)=>{const r=tb.insertRow();r.insertCell().innerHTML=l;ms.forEach(m=>r.insertCell().innerHTML=fn(m));};
+add("Resolution &amp; Density",m=>`${m.resTxt} <span style="color:var(--mt)">(${m.ppi.toFixed(0)} PPI)</span>`);
+add("Field of View (W × H)",m=>`<strong>${m.fh.toFixed(1)}°</strong> × ${m.fv.toFixed(1)}°`);
+add("Perceived Sharpness (Center)",m=>`<span class="bg" style="${bg(m.ppd)}">${m.ppd.toFixed(1)} PPD</span>`);
+add("Eye Distance (Center → Edge)",m=>`${m.d} cm → ${m.de.toFixed(1)} cm`);
+add("Physical Width × Height",m=>`${(m.xe*2).toFixed(1)} × ${m.h.toFixed(1)} cm${m.R>0?` (Arc: ${m.arc.toFixed(1)} cm, Depth: ${Math.abs(m.depth).toFixed(1)} cm)`:""}`);
+}
+document.querySelectorAll("input,select").forEach(e=>{if(!e.classList.contains("pr"))e.oninput=e.onchange=()=>{if(e.type!=="checkbox"&&e.type!=="range")$("pr"+e.id.slice(-1)).value=0;run();};});
+onresize=run;run();
+</script></body></html>
